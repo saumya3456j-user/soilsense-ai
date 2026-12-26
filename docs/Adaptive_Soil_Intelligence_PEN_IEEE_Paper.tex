@@ -1,0 +1,109 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\begin{document}
+
+\title{Adaptive Soil Intelligence PEN: An IoT-Enabled Real-Time Soil Sensing and Agronomic Decision Support System}
+
+\author{
+\IEEEauthorblockN{Shubhankar Bhusari}
+\IEEEauthorblockA{\textit{Dept. of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India (SY CS-K 08) \\
+shubhankar.1251070359@vit.edu}
+\and
+\IEEEauthorblockN{Aditi Singare}
+\IEEEauthorblockA{\textit{Dept. of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India (SY CS-K 08) \\
+aditi.1251070597@vit.edu}
+\and
+\IEEEauthorblockN{Swikruti Soni}
+\IEEEauthorblockA{\textit{Dept. of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India (SY CS-K 08) \\
+swikruti.1251070534@vit.edu}
+\and
+\IEEEauthorblockN{Soumya Jain}
+\IEEEauthorblockA{\textit{Dept. of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India (SY CS-K 08) \\
+soumya.1251070300@vit.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Sustainable agriculture demands timely, localized insight into soil condition to curb declining soil fertility, inefficient water usage, and excessive fertilizer application. Conventional laboratory soil testing suffers from sample collection delays, transportation overhead, and recurring testing fees that discourage routine monitoring among small- and medium-scale farmers. This paper presents the Adaptive Soil Intelligence PEN (ASIP) integrated with the SoilSense AI platform—a low-cost, portable IoT-enabled probe and real-time decision support system built around an ESP32 microcontroller (under the guidance of Prof. Nilam Honmane). The prototype integrates a capacitive soil moisture sensor (GPIO 34) and a waterproof DS18B20 OneWire temperature probe (GPIO 4) inside a handheld cylindrical enclosure, applying configurable float ADC calibration and disconnected-probe fault checks while reserving GPIO 35 for an optional calibrated pH kit. Telemetry is streamed over Wi-Fi via HTTP and WebSocket to a Node.js/SQLite backend and React dashboard fused with Open-Meteo weather APIs. To maintain metrology integrity, live hardware telemetry, external air humidity, soil-type pH references across eight soil textures, and optional manual lab pH inputs are strictly separated, while a hysteresis-stabilized alert engine evaluates crop- and growth-stage-specific thresholds without alert flapping.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Precision agriculture, ESP32, Internet of Things (IoT), capacitive soil moisture, DS18B20, threshold alert system, sensor calibration, soil pH reference.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Modern agriculture faces mounting pressure to maximize productivity while preserving finite soil and water resources. Conventional soil diagnostics rely heavily on laboratory analysis, involving sample collection, transport, turnaround delays, and financial cost that deter frequent field testing among small- and medium-scale farmers. Consequently, farmers often make irrigation, fertilizer, and crop decisions from intuition rather than live root-zone data.
+
+To overcome these challenges, we design and implement the \textbf{Adaptive Soil Intelligence PEN (ASIP)} and the \textbf{SoilSense AI} decision-support platform (VIT Pune Group SY CS-K 08), directly aligned with UN Sustainable Development Goals SDG 2 (Zero Hunger) and SDG 15 (Life on Land).
+
+\section{Literature Survey}
+Prior works establish the foundation and gaps addressed by this system: Yang et al.~\cite{b1} introduced \textit{SoilX} for calibration-free contrastive learning, though heavy compute demands hinder MCU deployment; Grunwald et al.~\cite{b2} demonstrated high-accuracy ML prediction with a bulky and expensive multi-sensor probe; Mahore et al.~\cite{b3} built an IoT load-cell penetrometer whose mechanical complexity increases cost and size; Kee et al.~\cite{b4} designed a self-powered IoT soil monitor needing extensive site-specific calibration; and Sanjeeva~\cite{b5} focused exclusively on IoT moisture prediction without multi-parameter soil health assessment.
+
+\section{System Architecture and Hardware Prototype}
+SoilSense AI follows a six-stage workflow (Fig.~\ref{fig:landing}): Soil Substrate, Crop Phenotype, Sensor Acquisition, ESP32 Microcontroller, Cloud/AI Analytics, and Decision Dashboard. Telemetry is sampled every 2,000~ms, streamed over Wi-Fi HTTP/WebSocket, and persisted in SQLite WAL tables (\texttt{sensor\_readings}, \texttt{site\_profile}, \texttt{weather\_observations}, \texttt{alert\_history}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_landing_architecture.jpg}
+\caption{SoilSense AI landing interface and six-stage sensing-to-decision workflow.}
+\label{fig:landing}
+\end{figure}
+
+The handheld physical prototype (Fig.~\ref{fig:hw}) houses an ESP32 Devkit wired to GPIO~34 (capacitive soil moisture), GPIO~4 (DS18B20 temperature), GPIO~2 (status LED), and reserved GPIO~35 (optional pH probe, disabled until calibrated). Moisture is computed in float via:
+\begin{equation}
+\text{Moisture (\%)} = \operatorname{constrain}\left(\frac{\text{dryValue} - \text{rawADC}}{\text{dryValue} - \text{wetValue}} \times 100,\; 0,\; 100\right)
+\end{equation}
+with defaults $\text{dryValue}=3000$, $\text{wetValue}=1300$, and probe fault detection outside raw ADC $[150, 4090]$. Total active hardware core cost is INR~690 (ESP32 INR~450, moisture INR~120, temperature INR~80, body INR~40), or INR~2,790 including the optional pH kit (INR~2,100).
+
+\begin{figure}[t]
+\centering
+\includegraphics[height=2.2in]{figures/fig2_hardware_prototype.jpg}
+\caption{Fabricated Adaptive Soil Intelligence PEN (ASIP) handheld hardware prototype.}
+\label{fig:hw}
+\end{figure}
+
+\section{Intelligent Dashboard, pH Reference, and Alert Stability}
+The SoilSense AI dashboard (Fig.~\ref{fig:dash}) separates live ESP32 soil moisture and temperature from Open-Meteo relative air humidity and eight soil-type pH references (Sandy, Loamy, Red, Clay, Silt, Peaty, Chalky, Black), displaying \textit{Not measured} whenever physical pH hardware is unattached. Addressing guide review comments, configurable moisture bands (0--19\% Very Dry, 20--29\% Low, 30--60\% Moderate, 61--80\% High, 81--100\% Very High) and temperature bands ($<$5 Very Cold to $>$40~$^\circ$C Very Hot) operate with 2-reading confirmation, hysteresis deadbands (2.0\% / 0.5~$^\circ$C), deduplication, and automatic recovery logs, feeding into the AI Crop Advisor (Fig.~\ref{fig:crops}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_dashboard_telemetry.jpg}
+\caption{SoilSense AI dashboard separating live sensor readings, air humidity, and unattached pH status.}
+\label{fig:dash}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_crop_advisor.jpg}
+\caption{SoilSense AI Crop Advisor ranking crops across soil and thermal compatibility.}
+\label{fig:crops}
+\end{figure}
+
+\section{Verification and Conclusion}
+Automated test suites verified 16/16 backend threshold, ADC calibration, stability hysteresis, Open-Meteo weather, and WebSocket/disconnect-reconnect tests alongside 4/4 agronomy tests, strict TypeScript compilation, Vite production bundling, and \texttt{arduino-cli} ESP32 firmware compilation. Future work will integrate a calibrated pH probe on GPIO~35, soil compaction depth sensing, ML yield models, and multilingual voice support.
+
+\begin{thebibliography}{00}
+\bibitem{b1} K. Yang et al., ``SoilX: Calibration-Free Comprehensive Soil Sensing Through Contrastive Cross-Component Learning,'' arXiv:2511.05482, Nov. 2025.
+\bibitem{b2} S. Grunwald et al., ``Multi-Sensor Soil Probe and Machine Learning Modeling for Predicting Soil Properties,'' \textit{Sensors}, vol. 24, no. 21, Art. 6855, Oct. 2024.
+\bibitem{b3} V. Mahore et al., ``An IoT-enabled Penetrometer with Constant-Rate Penetration for Accurate Measurement of Soil Cone Index,'' \textit{Cogent Eng.}, vol. 11, no. 1, Jul. 2024.
+\bibitem{b4} K.-K. Kee et al., ``Context-aware Self-powered Intelligent Soil Monitoring System for Precise Agriculture,'' \textit{IJPEDS}, vol. 15, no. 2, 2024.
+\bibitem{b5} P. Sanjeeva, ``Soil Moisture Predictive Analysis Using IoT and Machine Learning,'' \textit{E3S Web Conf.}, vol. 481, 2023.
+\end{thebibliography}
+
+\end{document}

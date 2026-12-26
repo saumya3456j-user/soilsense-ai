@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Production build outputs
+dist/
+
+# Local SQLite database & WAL files
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Temporary debug / scratch captures
+dom.html
+dashboard_dom.html
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
